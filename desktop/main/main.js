@@ -21,7 +21,7 @@ const BASE_W = 900, BASE_H = 540, MIN_W = 620, MIN_H = 400, BAR_H = 44;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let store, hub, helper, win, settingsWin, tray, server;
+let store, hub, helper, win, settingsWin, barWin, tray, server;
 let quitting = false;
 
 // ---------------------------------------------------------------- where the window goes
@@ -89,6 +89,48 @@ function showWin() {
   win.show(); win.focus();
 }
 
+// ---------------------------------------------------------------- desk bar
+// A full-screen dashboard on a small wide screen. It picks the saved screen, else the widest
+// one that isn't the main screen (bar displays are long and thin).
+function barDisplay() {
+  const all = screen.getAllDisplays();
+  const main = screen.getPrimaryDisplay();
+  const ratio = (d) => d.size.width / d.size.height;
+  return all.find((d) => d.id === store.get('bar_display_id'))
+    || all.filter((d) => d.id !== main.id).sort((a, b) => ratio(b) - ratio(a))[0]
+    || null;
+}
+
+function openBar() {
+  const d = barDisplay();
+  if (!d) return { ok: false, message: 'Plug in the bar screen first: the desk bar only opens on a second screen.' };
+  if (barWin && !barWin.isDestroyed()) {
+    barWin.setFullScreen(false);
+    barWin.setBounds(d.bounds);
+    barWin.setFullScreen(true);
+    barWin.showInactive();
+    return { ok: true };
+  }
+  barWin = new BrowserWindow({
+    ...d.bounds, frame: false, show: false, skipTaskbar: true, resizable: false, title: 'Desk bar', icon: ICON,
+    backgroundColor: '#17141C', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(ROOT, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
+  });
+  barWin.loadFile(path.join(ROOT, 'renderer', 'bar.html'), { query: DEMO ? { demo: '1' } : {} });
+  barWin.once('ready-to-show', () => { barWin.setBounds(d.bounds); barWin.setFullScreen(true); barWin.showInactive(); });
+  barWin.webContents.on('did-finish-load', () => hub && hub.emit());
+  barWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  barWin.on('closed', () => { barWin = null; tray && tray.setContextMenu(trayMenu()); });
+  return { ok: true };
+}
+
+function closeBar() { if (barWin && !barWin.isDestroyed()) barWin.close(); barWin = null; }
+
+function syncBar() {
+  if (store.get('bar_on')) { const r = openBar(); if (!r.ok) closeBar(); } else closeBar();
+  tray && tray.setContextMenu(trayMenu());
+}
+
 // ---------------------------------------------------------------- windows
 function createWidget() {
   const c = chrome();
@@ -153,7 +195,7 @@ function sendState(s) {
   // instead of the whole update failing and Muncher sitting there asleep
   s = JSON.parse(JSON.stringify(s));
   notifyNudges(s);
-  for (const w of [win, settingsWin]) if (w && !w.isDestroyed()) w.webContents.send('state', s);
+  for (const w of [win, settingsWin, barWin]) if (w && !w.isDestroyed()) w.webContents.send('state', s);
 }
 
 function trayMenu() {
@@ -163,6 +205,7 @@ function trayMenu() {
     { label: 'Settings', click: () => openSettings() },
     { label: 'Check for updates', click: () => openSettings('welcome') },
     { label: 'Move him to his screen', click: moveToScreen },
+    { label: barWin ? 'Hide the desk bar' : 'Show the desk bar', click: () => { store.set({ bar_on: !barWin }); syncBar(); } },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
@@ -184,7 +227,10 @@ async function tool(name, a = {}) {
   const c = store.cfg;
   switch (name) {
     case 'displays':
-      return screen.getAllDisplays().map((d, i) => ({ id: d.id, label: `Screen ${i + 1} · ${d.size.width}×${d.size.height}${d.touchSupport === 'available' ? ' · touch' : ''}${d.id === screen.getPrimaryDisplay().id ? ' · main' : ''}`, current: d.id === display().id }));
+    case 'bar:displays': {
+      const bar = barDisplay();
+      return screen.getAllDisplays().map((d, i) => ({ id: d.id, label: `Screen ${i + 1} · ${d.size.width}×${d.size.height}${d.touchSupport === 'available' ? ' · touch' : ''}${d.id === screen.getPrimaryDisplay().id ? ' · main' : ''}`, current: name === 'displays' ? d.id === display().id : !!bar && d.id === bar.id }));
+    }
     case 'adguard': {
       const g = new AdGuard(a.url, a.username, a.password || c.adguard_password);
       const s = await g.stats();
@@ -227,6 +273,7 @@ async function tool(name, a = {}) {
     }
     case 'party': await hub.act('ads:party'); return { ok: true };
     case 'corner': moveToScreen(); return { ok: true };
+    case 'bar:show': store.set({ bar_on: true }); { const r = openBar(); tray && tray.setContextMenu(trayMenu()); return r.ok ? { ok: true, message: 'The desk bar is on.' } : r; }
     case 'open': shell.openExternal(a.url); return { ok: true };
     case 'update:check': return checkUpdates();
     case 'update:install': {
@@ -265,6 +312,7 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = ['light', 'dark'].includes(store.get('theme')) ? store.get('theme') : 'system';
   createWidget();
   buildTray();
+  if (store.get('bar_on')) setTimeout(syncBar, 500);
   loginItem();
   if (!DEMO) {
     hub.start(); server = startServer(hub, +store.get('api_port') || 8787);
@@ -275,7 +323,8 @@ app.whenReady().then(() => {
   if (!DEMO && !store.get('adguard_url') && !store.get('weather_place')) setTimeout(() => openSettings('welcome'), 1500);
 
   // a screen unplugged: bring him back to one that's there
-  screen.on('display-removed', () => { if (win && !onScreen(win.getBounds())) moveToScreen(); });
+  screen.on('display-removed', () => { if (win && !onScreen(win.getBounds())) moveToScreen(); setTimeout(syncBar, 300); });
+  screen.on('display-added', () => setTimeout(syncBar, 1500));
   nativeTheme.on('updated', paintChrome);
 });
 
@@ -300,6 +349,7 @@ ipcMain.handle('cfg:set', (_e, changes) => {
   if (win && 'on_top' in clean) win.setAlwaysOnTop(!!clean.on_top);
   if ('display_id' in clean && clean.display_id !== before.display_id) moveToScreen();
   if ('start_with_windows' in clean) loginItem();
+  if (['bar_on', 'bar_display_id'].some((k) => k in clean && clean[k] !== before[k])) syncBar();
   if ('theme' in clean) { nativeTheme.themeSource = ['light', 'dark'].includes(clean.theme) ? clean.theme : 'system'; paintChrome(); }
   if ('api_port' in clean && clean.api_port !== before.api_port && server) { server.close(); server = startServer(hub, +clean.api_port || 8787); }
   refreshAll();
