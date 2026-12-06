@@ -2,6 +2,8 @@
 //   POST /api/deck       Flight Deck's day and Focus sessions (same JSON as the Pi)
 //   POST /api/message    {"message": "...", "title": "...", "minutes": 5} from a Home Assistant automation
 //   POST /api/doorbell   someone rang; grabs the camera snapshot set in Settings
+//   POST /api/need       {"source": "Claude", "text": "2 threads waiting", "id": "claude"} adds to the desk bar's
+//                        "need you" list ({"id": "claude", "done": true} clears it; "minutes" sets how long it stays, 12h by default)
 //   GET  /api/status     a quick "is it there?"
 const http = require('http');
 
@@ -19,6 +21,7 @@ function startServer(hub, port) {
       try {
         if (path === '/api/deck') hub.receiveDeck(body);
         else if (path === '/api/message') hub.postMessage(body);
+        else if (path === '/api/need') hub.receiveNeed(body);
         else if (path === '/api/doorbell') await hub.ring(typeof body.image === 'string' && body.image.startsWith('data:image/') ? body.image : '');
         else return send(404, { error: 'Not here.' });
         send(200, { ok: true });

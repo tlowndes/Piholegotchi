@@ -10,6 +10,7 @@ const { fetchCalendar } = require('./sources/calendar');
 const { HomeAssistant } = require('./sources/homeassistant');
 const { binDay, reminders, isNight } = require('./schedule');
 const { Life, dayKey } = require('./life');
+const { addNeed, needList } = require('./needs');
 
 const MIN = 60e3;
 
@@ -24,7 +25,7 @@ class Hub {
     this.s = {
       ads: null, track: null, top: null, weather: null, server: null, calendar: null, home: null,
       deck: null, focus: null, focusDone: null, message: null, door: null, network: { devices: [], fresh: null },
-      pc: null, sound: null, clip: [], captures: [], meeting: false, drift: false,
+      pc: null, sound: null, clip: [], captures: [], meeting: false, drift: false, needs: [],
     };
     this.dismissed = new Set();
     this.timers = [];
@@ -284,12 +285,18 @@ class Hub {
     return out.sort((a, z) => z.prio - a.prio);
   }
 
+  // POST /api/need: {"source": "Claude", "text": "2 threads waiting", "id": "claude", "minutes": 720} or {"id": "claude", "done": true}
+  receiveNeed(body) {
+    this.s.needs = addNeed(this.s.needs, body || {});
+    this.emit();
+  }
+
   snapshot() {
     const now = new Date();
     const c = this.cfg();
     const st = this.life.streak(now);
     const b = binDay(c.bins, now);
-    return {
+    const snap = {
       now: now.getTime(),
       demo: false,
       night: c.night && isNight(now, c.night_from, c.night_to),
@@ -312,7 +319,10 @@ class Hub {
         capture: !!c.inbox_file, helper: this.helper.ok, network: this.adguard.configured && c.watch_network,
       },
       focusMinutes: c.focus_minutes,
+      barLayout: c.bar_layout,
     };
+    snap.need = needList(snap, now.getTime());
+    return snap;
   }
 
   emit() {

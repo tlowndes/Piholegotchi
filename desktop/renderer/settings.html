@@ -16,6 +16,7 @@
     <button data-tab="home">Home and server</button>
     <button data-tab="day">Your day</button>
     <button data-tab="desk">Desk</button>
+    <button data-tab="bar">Desk bar</button>
   </nav>
   <main>
     <!-- ======================================================= start -->
@@ -66,6 +67,29 @@
         <p class="hint">Untick anything you don’t want. Things that aren’t connected hide by themselves, and a tab with nothing in it disappears.</p>
         <div id="screens" class="grid3"></div>
         <div class="row"><button class="btn hot" id="saveScreens">Save</button><span class="msg" role="status"></span></div>
+      </div>
+    </section>
+
+    <!-- ======================================================= desk bar -->
+    <section data-pane="bar" hidden>
+      <h1>Desk bar</h1>
+      <div class="card">
+        <h2>The bar screen</h2>
+        <p>A full-screen dashboard for a small, wide second screen: the time, what needs you, Muncher’s ads, your server and what’s playing. It fills the whole screen, so plug that screen in and set Windows to <b>Extend these displays</b>.</p>
+        <label class="check"><input type="checkbox" data-k="bar_on"> Show the desk bar</label>
+        <div class="two"><label>Fills<select data-k="bar_display_id" data-type="num" id="barDisplays"></select></label>
+        <label>Layout<select data-k="bar_layout"><option value="auto">Fit the screen’s shape</option><option value="wide">Long and thin (4:1)</option><option value="tall">Wide (8:3)</option><option value="compact">Small (16:9 and squarer)</option></select></label></div>
+        <div class="row"><button class="btn hot" data-save>Save</button><span class="msg" role="status"></span></div>
+        <p class="hint">The tray icon shows or hides it too. Tap the music card to play or pause.</p>
+      </div>
+      <div class="card">
+        <h2>Adding to “need you”</h2>
+        <p>Calendar, Flight Deck, reminders and Home Assistant messages show up by themselves. Anything else can add a line by posting to Muncher’s API, the same one Flight Deck uses:</p>
+        <pre class="hint">POST http://&lt;this PC&gt;:8787/api/need
+{"source": "Claude", "text": "2 threads waiting", "id": "claude"}
+
+{"id": "claude", "done": true}   clears it</pre>
+        <p class="hint">A line stays for 12 hours unless you send <code>"minutes"</code>.</p>
       </div>
     </section>
 

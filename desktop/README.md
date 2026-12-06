@@ -40,6 +40,27 @@ Tiles for things that aren't connected hide by themselves. Any can be turned off
 
 All the Pi's moods (hungry, content, stuffed, party, starving, snoozing, asleep) plus a few new ones: focus, night, shh (meeting), purr, stretch (break due), drift (wandered off during Focus) and sus (a new device on the wifi). He wears a crown on a five-day focus streak and shades from level 6.
 
+## Desk bar
+
+A full-screen dashboard for a small, wide second screen (the bar kind that sits under a monitor). Turn it on in Settings › Desk bar or from the tray icon. It fills the widest screen that isn't your main one, or the one you pick.
+
+![Desk bar at 1920×480](docs/bar-wide.png)
+
+- **Now:** clock, Focus timer, weather, bins.
+- **Need you:** Claude threads and anything else posted to `/api/need`, the next meeting within an hour, Flight Deck items due, reminders, Home Assistant messages, new devices on the wifi. The block turns calm when nothing's waiting.
+- **Muncher:** ads blocked today and an hour-by-hour chart.
+- **ZimaOS:** CPU, memory, storage, round trip to the server, Home Assistant.
+- **Spotify:** what's playing. Tap it to play or pause.
+- **Rest of today:** only on taller bars (around 8:3).
+
+The layout follows the screen's shape: long and thin (4:1 and wider), wide (about 8:3) or small (16:9 and squarer). Text scales with the screen's height. Settings can force one.
+
+| 1920×720 | 1024×600 |
+|---|---|
+| ![](docs/bar-tall.png) | ![](docs/bar-compact.png) |
+
+Try it in a browser with `renderer/bar.html?demo` (add `&layout=tall` to force a layout).
+
 ## Flight Deck and Home Assistant
 
 The widget listens on port 8787 (changeable in settings), with the same endpoints as the Pi:
@@ -49,6 +70,7 @@ The widget listens on port 8787 (changeable in settings), with the same endpoint
 | `POST /api/deck` | Flight Deck's day and Focus sessions |
 | `POST /api/message` | `{"text": "…"}` from a Home Assistant automation |
 | `POST /api/doorbell` | Shows the doorbell snapshot straight away |
+| `POST /api/need` | `{"source": "Claude", "text": "2 threads waiting", "id": "claude"}` adds a line to the desk bar's "need you" (`{"id": "claude", "done": true}` clears it; stays 12 hours unless you send `"minutes"`) |
 | `GET /api/status` | Muncher's mood, to check it's up |
 
 Settings › Desk lists this PC's addresses. Allow private networks when Windows asks.

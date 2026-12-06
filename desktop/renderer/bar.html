@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Desk bar</title>
+<link rel="stylesheet" href="bar.css">
+</head>
+<body>
+  <main id="bar" class="bar wide">
+    <section class="card now">
+      <div>
+        <div class="muted" id="date"></div>
+        <div class="clock" id="clock"></div>
+      </div>
+      <div class="list">
+        <div class="pill" id="focus" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span id="focusText"></span>
+        </div>
+        <div class="kv" id="weather" hidden><span class="muted">Weather</span><b id="weatherText"></b></div>
+        <div class="kv" id="bins" hidden><span class="muted">Bins</span><b id="binsText"></b></div>
+      </div>
+    </section>
+
+    <section class="card need" id="need">
+      <div class="headline"><span class="big" id="needN">0</span><span class="sub" id="needSub">all clear</span></div>
+      <div class="rows" id="needRows"></div>
+    </section>
+
+    <section class="card ads" id="ads">
+      <div class="head"><span class="muted">AdGuard Home</span><span class="state" id="adsState"></span></div>
+      <div class="adsmain">
+        <div><div class="num" id="adsN">–</div><div class="muted" id="adsSub"></div></div>
+        <svg id="muncher" viewBox="0 0 21 11" aria-hidden="true"></svg>
+      </div>
+      <div class="spark">
+        <div class="bars" id="spark" role="img" aria-label="Ads blocked each hour today"></div>
+        <div class="axis muted"><span>00:00</span><span>now</span></div>
+      </div>
+    </section>
+
+    <section class="card server" id="server">
+      <div class="head"><span class="muted">ZimaOS server</span><b id="uptime"></b></div>
+      <div class="meters" id="meters"></div>
+    </section>
+
+    <section class="card music" id="music" role="button" tabindex="0" aria-label="Play or pause Spotify">
+      <div class="art" id="art"><img id="artImg" alt="" hidden></div>
+      <div class="track">
+        <div class="muted" id="musicLabel">Now playing · Spotify</div>
+        <div class="title" id="trackTitle"></div>
+        <div class="artist" id="trackArtist"></div>
+        <div class="meter"><i id="trackBar"></i></div>
+        <div class="axis muted"><span id="trackAt"></span><span id="trackLen"></span></div>
+      </div>
+    </section>
+
+    <section class="card agenda" id="agenda">
+      <div class="head"><span class="muted">Rest of today</span><b id="agendaN"></b></div>
+      <div class="events" id="events"></div>
+    </section>
+  </main>
+
+  <script src="demo.js"></script>
+  <script src="bar.js"></script>
+</body>
+</html>

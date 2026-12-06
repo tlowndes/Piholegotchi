@@ -95,6 +95,12 @@
     const list = await pg.tool('displays');
     $('#displays').innerHTML = (list || []).map((d) => `<option value="${d.id}" ${d.current ? 'selected' : ''}>${esc(d.label)}</option>`).join('');
   }
+  async function barDisplays() {
+    const list = await pg.tool('bar:displays');
+    const auto = !cfg.bar_display_id || !(list || []).some((d) => d.id === cfg.bar_display_id);
+    $('#barDisplays').innerHTML = `<option value="0" ${auto ? 'selected' : ''}>Pick for me (widest second screen)</option>`
+      + (list || []).map((d) => `<option value="${d.id}" ${!auto && d.id === cfg.bar_display_id ? 'selected' : ''}>${esc(d.label)}</option>`).join('');
+  }
   $('#corner').addEventListener('click', () => pg.tool('corner'));
   $('#party').addEventListener('click', () => pg.tool('party'));
   function screens() {
@@ -231,7 +237,7 @@
     cfg = await pg.getConfig();
     fillAll();
     show(location.hash.slice(1) || 'welcome');
-    displays(); addrs(); checkUpdates();
+    displays(); barDisplays(); addrs(); checkUpdates();
     if (cfg.ha_url && cfg.ha_token_set) $('#haConnect').click();
   })();
 })();

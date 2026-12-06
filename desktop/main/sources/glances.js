@@ -30,9 +30,12 @@ class Glances {
 
   async fetch() {
     if (!this.configured) return null;
-    let cpu, mem, fs, up = '?';
+    let cpu, mem, fs, up = '?', ms = null;
     try {
-      [cpu, mem, fs] = await Promise.all([this.get('cpu'), this.get('mem'), this.get('fs')]);
+      const t0 = Date.now();
+      cpu = await this.get('cpu');
+      ms = Date.now() - t0;            // round trip to the server: a rough network check
+      [mem, fs] = await Promise.all([this.get('mem'), this.get('fs')]);
       try { up = uptimeText(await this.get('uptime')); } catch { /* fine */ }
     } catch {
       this.version = null;
@@ -44,7 +47,7 @@ class Glances {
     this.history.push(total);
     if (this.history.length > 24 * 60) this.history.shift();
     return { online: true, cpu: total, ram: +mem.percent || 0, disk: +big.percent || 0,
-      free_gb: big.free / 1e9, total_gb: big.size / 1e9, uptime: up, history: squash(this.history, 48) };
+      free_gb: big.free / 1e9, total_gb: big.size / 1e9, uptime: up, ms, history: squash(this.history, 48) };
   }
 }
 
